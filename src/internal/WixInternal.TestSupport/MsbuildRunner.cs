@@ -8,7 +8,9 @@ namespace WixInternal.TestSupport
 
     public class MsbuildRunner : ExternalExecutable
     {
-        private static readonly string VswhereFindArguments = "-property installationPath -version [17.0,18.0)";
+        // Include prerelease instances since pipelines can jump between release and prerelease channels. This also
+        // helps with local builds for developers having multiple instances spanning multiple channels, including internal previews.
+        private static readonly string VswhereFindArguments = "-property installationPath -version [17.0,18.0) -latest -prerelease";
         private static readonly string MsbuildCurrentRelativePath = @"MSBuild\Current\Bin\MSBuild.exe";
         private static readonly string MsbuildCurrentRelativePath64 = @"MSBuild\Current\Bin\amd64\MSBuild.exe";
 
