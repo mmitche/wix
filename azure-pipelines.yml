@@ -39,7 +39,7 @@ extends:
         timeoutInMinutes: 180
         steps:
         - powershell: |
-            New-Item nuget -Item-Type Directory
+            New-Item nuget -ItemType Directory
             Invoke-WebRequest -Uri https://dist.nuget.org/win-x86-commandline/latest/nuget.exe -OutFile nuget\nuget.exe
             Write-Host "##vs[task.prependpath]$(Get-Item nuget)"
           displayName: Download NuGet.exe
