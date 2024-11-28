@@ -1,0 +1,82 @@
+name: Custom WiX Pipeline (v5+)
+trigger:
+  batch: true
+  branches:
+    include:
+    - develop
+
+pr: none
+
+variables:
+- name: OfficialBuild
+  value: true
+- name: TestSign
+  value: false
+- name: _TeamName
+  value: DotNetCore
+
+resources:
+  repositories:
+  - repository: 1ESPipelineTemplates
+    type: git
+    name: 1ESPipelineTemplates/1ESPipelineTemplates
+    ref: refs/tags/release
+
+extends:
+  template: v1/1ES.Official.PipelineTemplate.yml@1ESPipelineTemplates
+  parameters:
+    pool:
+      name: NetCore1ESPool-Svc-Internal
+      image: windows.vs2022.amd64      
+      os: windows
+
+    stages:
+    - stage: build
+      displayName: Build
+      jobs:
+      - job: build
+        displayName: Build
+        timeoutInMinutes: 180
+        steps:
+        #- task: MicroBuildSigningPlugin@4
+        #  displayName: Install MicroBuild plugin
+        #  inputs:
+        #    signType: real
+        #    zipSources: false
+        #    feedSource: https://dnceng.pkgs.visualstudio.com/_packaging/MicroBuildToolset/nuget/v3/index.json
+        #  env:
+        #    TeamName: $(_TeamName)
+        #    MicroBuildOutputFolderOverride: '$(Agent.TempDirectory)'
+        #- task: MSBuild@1
+        #  displayName: Register WiX Toolset StrongName Verification Skipping
+        #  inputs:
+        #    solution: tools\OneTimeWixBuildInitialization.proj
+        # List out installed SDKs. This is useful for troubleshooting since WiX only checks a default set of
+        # SDKs. If anything changes on the build agents, this will help identify possible SDK versions to use
+        # and add to WiX targets.
+        #- script: reg query "HKLM\SOFTWARE\MICROSOFT\WINDOWS KITS\Installed Roots" /s
+        #  displayName: List Windows SDKs
+        #- task: MSBuild@1
+        # displayName: Restore
+        #  inputs:
+        #    solution: 'wix.proj'
+        #    msbuildArguments: '/t:Restore'
+        #- task: MSBuild@1
+        #  displayName: Build WixRelease
+        #  inputs:
+        #    solution: '.\tools\release\release.proj'
+        #    msbuildArguments: '/p:OfficialBuildPrivateKeyPair=$(System.DefaultWorkingDirectory)\dotnetwix.snk;Configuration=Release;NoPush=true;SkipUploadFiles=true;PleaseSignOutput=true;OfficialBuild=$(OfficialBuild);TestSign=$(TestSign) /bl:$(System.DefaultWorkingDirectory)\build\logs\WixRelease.binlog /p:BuildSandcastleDocumentation=false'
+        - script: devbuild Release
+          displayName: Build WiX Toolset
+        templateContext:
+          outputs:
+          - output: pipelineArtifact
+            displayName: Publish Build Artifacts
+            artifact: build
+            path: $(System.DefaultWorkingDirectory)/build/artifacts
+            condition: always()
+          - output: pipelineArtifact
+            displayName: Publish Build Logs
+            artifact: logs
+            path: $(System.DefaultWorkingDirectory)/build/logs
+            condition: always()
