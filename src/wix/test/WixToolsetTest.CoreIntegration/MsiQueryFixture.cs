@@ -502,7 +502,7 @@ namespace WixToolsetTest.CoreIntegration
             }
         }
 
-        [Fact]
+        [RequiresAdminFact]
         public void PopulatesIniFile()
         {
             var folder = TestData.Get(@"TestData");

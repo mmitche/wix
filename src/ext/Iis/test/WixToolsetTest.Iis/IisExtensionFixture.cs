@@ -10,7 +10,7 @@ namespace WixToolsetTest.Iis
 
     public class IisExtensionFixture
     {
-        [Fact]
+        [RequiresAdminFact]
         public void CanBuildUsingIIs()
         {
             var folder = TestData.Get(@"TestData\UsingIis");
