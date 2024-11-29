@@ -41,7 +41,7 @@ extends:
         - powershell: |
             New-Item nuget -ItemType Directory
             Invoke-WebRequest -Uri https://dist.nuget.org/win-x86-commandline/latest/nuget.exe -OutFile nuget\nuget.exe
-            Write-Host "##vs[task.prependpath]$(Get-Item nuget)"
+            Write-Host "##vso[task.prependpath]$(Get-Item nuget)"
           displayName: Download NuGet.exe
 
         #- task: MicroBuildSigningPlugin@4
