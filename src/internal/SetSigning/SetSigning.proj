@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copyright (c) .NET Foundation and contributors. All rights reserved. Licensed under the Microsoft Reciprocal License. See LICENSE.TXT file in the project root for full license information. -->
+
+<Project Sdk="Microsoft.Build.NoTargets/3.5.6">
+  <PropertyGroup>
+    <TargetFramework>net6.0</TargetFramework>
+    <!-- Disable central package version management since this project will needs to download packages directly. -->
+    <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
+
+    <!-- Explicitly set the restore sources because this project may run before the build\artifacts folder has been created -->
+    <RestoreSources>https://pkgs.dev.azure.com/dnceng/public/_packaging/dotnet-public/nuget/v3/index.json;https://pkgs.dev.azure.com/dnceng/public/_packaging/dotnet-eng/nuget/v3/index.json</RestoreSources>
+    <RestoreIgnoreFailedSources>true</RestoreIgnoreFailedSources>
+
+    <SigningPropsPath>$([System.IO.Path]::GetFullPath($(MSBuildThisFileDirectory)..\..\..\build\signing.props))</SigningPropsPath>
+
+    <RestorePackagesPath>$([System.IO.Path]::GetFullPath($(MSBuildThisFileDirectory)..\..\..\build\sign\))</RestorePackagesPath>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageDownload Include="vswhere" version="[$(VSWherePackageVersion)]" />
+    <PackageDownload Include="MicroBuild.Core" Version="[$(MicroBuildCorePackageVersion)]" />
+    <PackageDownload Include="Microsoft.DotNet.SignTool" Version="[$(MicrosoftDotNetSignToolPackageVersion)]" />
+  </ItemGroup>
+
+  <Target Name="SetSigningProps" 
+          Inputs="Signing.props.pp"
+          Outputs="$(SigningPropsPath)"
+          BeforeTargets="AfterBuild">
+
+    <PropertyGroup>
+      <VSWhereExe>$(RestorePackagesPath)vswhere\$(VSWherePackageVersion)\tools\vswhere.exe</VSWhereExe>
+      <MicrosoftDotNetSignToolProps>$(RestorePackagesPath)Microsoft.DotNet.SignTool\$(MicrosoftDotNetSignToolPackageVersion)\build\Microsoft.DotNet.SignTool.props</MicrosoftDotNetSignToolProps>
+    </PropertyGroup>
+
+    <Error Condition="!Exists('$(VSWhereExe)')" Text="Unable to find vshwere.exe. This is required to sign the build using Microsoft.DotNet.SignTool" />
+
+    <!-- Use VSWHERE to compute the path of desktop MSBUILD so we can run signing. -->
+    <Exec Command="&quot;$(VSWhereExe)&quot; -latest -prerelease -property installationPath -requires Microsoft.Component.MSBuild" ConsoleToMsBuild="true" StandardErrorImportance="high">
+      <Output TaskParameter="ConsoleOutput" PropertyName="_VSInstallDir" />
+    </Exec>
+
+    <PropertyGroup>
+      <_DesktopMSBuildPath>$(_VSInstallDir)\MSBuild\Current\Bin\msbuild.exe</_DesktopMSBuildPath>
+      <_DesktopMSBuildPath Condition="!Exists('$(_DesktopMSBuildPath)')">$(_VSInstallDir)\MSBuild\15.0\Bin\msbuild.exe</_DesktopMSBuildPath>
+    </PropertyGroup>
+
+    <PropertyGroup>
+      <SigningPropsTextHeader>&lt;!-- DO NOT MODIFY! Auto-generated from internal\SetSigning\Signing.Packages.props.pp --&gt;</SigningPropsTextHeader>
+      <SigningPropsText>$([System.IO.File]::ReadAllText(Signing.props.pp))</SigningPropsText>
+      <SigningPropsText>$(SigningPropsText.Replace('{vswhereexe}', $(VSWhereExe)))</SigningPropsText>
+      <SigningPropsText>$(SigningPropsText.Replace('{microbuildcorepath}', $(RestorePackagesPath)microbuild.core\$(MicroBuildCorePackageVersion)))</SigningPropsText>
+      <SigningPropsText>$(SigningPropsText.Replace('{signtoolmsbuildexe}', $(_DesktopMSBuildPath)))</SigningPropsText>
+      <SigningPropsText>$(SigningPropsText.Replace('{microsoftdotnetsigntoolprops}', $(MicrosoftDotNetSignToolProps)))</SigningPropsText>
+    </PropertyGroup>
+
+    <WriteLinesToFile File="$(SigningPropsPath)"
+                      Lines="$(SigningPropsTextHeader);$(SigningPropsText)"
+                      Overwrite="true" 
+                      WriteOnlyWhenDifferent="true" />
+
+    <Message Importance="high" Text="$(MSBuildProjectName) -&gt; $(SigningPropsPath)" />
+  </Target>
+</Project>

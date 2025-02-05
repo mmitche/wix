@@ -16,6 +16,9 @@
     <ProjectCapability Remove="TestContainer" />
   </ItemGroup>
 
+  <Import Project="$(RootBuildFolder)signing.props" Condition=" Exists('$(RootBuildFolder)signing.props') AND '$(SigningPropsImported)'!='true' " />
+  <Import Project="$(MicrosoftDotNetSignToolProps)" Condition=" Exists('$(MicrosoftDotNetSignToolProps)')" />
+
   <!-- If the GitInfo package wasn't imported, use the calculated version properties. -->
   <Import Project="$(RootBuildFolder)wixver.props" Condition=" '$(GitInfoImported)'!='true' " />
 
@@ -112,14 +115,30 @@
     </ItemGroup>
   </Target>
 
-  <Target Name="SignOutput" AfterTargets="AfterBuild"
+  <Target Name="SignOutput" AfterTargets="AfterBuild" 
           Condition=" '$(SigningCertName)'!='' and '$(SignOutput)'!='false' and
                       ('$(MSBuildProjectExtension)'=='.csproj' or ('$(MSBuildProjectExtension)'=='.vcxproj' and '$(ConfigurationType)'!='StaticLibrary'))">
 
-    <Message Importance="high" Text="Signing file: $(TargetPath)" />
+    <Message Importance="high" Text="Signing file: $(TargetPath), Signing certificate: $(SigningCertName)" />
 
-    <Exec Command='"$(SigningToolExe)" $(SigningCommand) $(SigningConfiguration) $(TargetPath)'
-          WorkingDirectory="$(MSBuildProjectDirectory)" EchoOff="true" />
+    <ItemGroup>
+      <_FileSignInfo Remove="@(_FileSignInfo)" />
+      <FileSignInfo Remove="@(FileSignInfo)" />
+      <_FileSignInfo Include="$(TargetFileName)" CertificateName="3PartySHA2" />
+      <FileSignInfo Include="@(_FileSignInfo->Distinct())" />
+      <FilesToSign Include="$(TargetPath)" />
+    </ItemGroup>
+
+    <Microsoft.DotNet.SignTool.SignToolTask DoStrongNameCheck="false"
+                                            DryRun="$(DryRun)"
+                                            FileExtensionSignInfo="@(FileExtensionSignInfo)"
+                                            FileSignInfo="@(FileSignInfo)"
+                                            ItemsToSign="@(FilesToSign)"
+                                            LogDir="$(SignLogDir)"
+                                            MicroBuildCorePath="$(MicroBuildCorePath)"
+                                            MSBuildPath="$(SignToolMSBuildExe)"
+                                            TempDir="$(SignTempDir)"
+                                            TestSign="$(TestSign)" />
   </Target>
 
   <Target Name="SignNupkg" AfterTargets="Pack;PackNative"
@@ -130,19 +149,68 @@
 
     <Message Importance="high" Text="Signing nupkg: @(SigningNupkgs->&apos;%(Identity)&apos;)" />
 
-    <Exec Command='"$(SigningToolExe)" $(SigningCommand) $(SigningConfiguration) "@(SigningNupkgs->&apos;%(Identity)&apos;)"'
-          WorkingDirectory="$(MSBuildProjectDirectory)" EchoOff="true" />
+    <ItemGroup>
+      <_FileSignInfo Remove="@(_FileSignInfo)" />
+      <FileSignInfo Remove="@(FileSignInfo)" />
+      <_FileSignInfo Include="@(SigningNupkgs->'%(Filename)%(Extension)')" CertificateName="3PartySHA2" />
+      <FileSignInfo Include="@(_FileSignInfo->Distinct())" />
+    </ItemGroup>
+
+    <Microsoft.DotNet.SignTool.SignToolTask DoStrongNameCheck="false"
+                                            DryRun="$(DryRun)"
+                                            FileExtensionSignInfo="@(FileExtensionSignInfo)"
+                                            FileSignInfo="@(FileSignInfo)"
+                                            ItemsToSign="@(SigningNupkgs)"
+                                            LogDir="$(SignLogDir)"
+                                            MicroBuildCorePath="$(MicroBuildCorePath)"
+                                            MSBuildPath="$(SignToolMSBuildExe)"
+                                            TempDir="$(SignTempDir)"
+                                            TestSign="$(TestSign)" />
   </Target>
 
   <Target Name="SignBundleEngine" Condition=" '$(SigningCertName)'!='' and '$(SignOutput)'!='false' ">
     <Message Importance="high" Text="Signing bundle engine: @(SignBundleEngine->&apos;%(Identity)&apos;)" />
 
-    <Exec Command='"$(SigningToolExe)" $(SigningCommand) $(SigningConfiguration) "@(SignBundleEngine->&apos;%(Identity)&apos;)"'
-          WorkingDirectory="$(MSBuildProjectDirectory)" EchoOff="true" />
+    <ItemGroup>
+      <_FileSignInfo Remove="@(_FileSignInfo)" />
+      <FileSignInfo Remove="@(FileSignInfo)" />
+      <_FileSignInfo Include="@(SignBundleEngine->'%(Filename)%(Extension)')" CertificateName="3PartySHA2" />
+      <FileSignInfo Include="@(_FileSignInfo->Distinct())" />
+    </ItemGroup>
+
+    <Microsoft.DotNet.SignTool.SignToolTask DoStrongNameCheck="false"
+                                            DryRun="$(DryRun)"
+                                            FileExtensionSignInfo="@(FileExtensionSignInfo)"
+                                            FileSignInfo="@(FileSignInfo)"
+                                            ItemsToSign="@(SignBundleEngine)"
+                                            LogDir="$(SignLogDir)"
+                                            MicroBuildCorePath="$(MicroBuildCorePath)"
+                                            MSBuildPath="$(SignToolMSBuildExe)"
+                                            TempDir="$(SignTempDir)"
+                                            TestSign="$(TestSign)" />
   </Target>
 
   <Target Name="SignBundle" Condition=" '$(SigningCertName)'!='' and '$(SignOutput)'!='false' ">
     <Message Importance="high" Text="Signing bundle: @(SignBundle->&apos;%(Identity)&apos;)" />
+
+    <ItemGroup>
+      <_FileSignInfo Remove="@(_FileSignInfo)" />
+      <FileSignInfo Remove="@(FileSignInfo)" />
+      <_FileSignInfo Include="@(SignBundle->'%(Filename)%(Extension)')" CertificateName="3PartySHA2" />
+      <FileSignInfo Include="@(_FileSignInfo->Distinct())" />
+    </ItemGroup>
+
+    <Microsoft.DotNet.SignTool.SignToolTask DoStrongNameCheck="false"
+                                            DryRun="$(DryRun)"
+                                            FileExtensionSignInfo="@(FileExtensionSignInfo)"
+                                            FileSignInfo="@(FileSignInfo)"
+                                            ItemsToSign="@(SignBundle)"
+                                            LogDir="$(SignLogDir)"
+                                            MicroBuildCorePath="$(MicroBuildCorePath)"
+                                            MSBuildPath="$(SignToolMSBuildExe)"
+                                            TempDir="$(SignTempDir)"
+                                            TestSign="$(TestSign)" />
+
 
     <Exec Command='"$(SigningToolExe)" $(SigningCommand) $(SigningConfiguration) "@(SignBundle->&apos;%(Identity)&apos;)"'
           WorkingDirectory="$(MSBuildProjectDirectory)" EchoOff="true" />

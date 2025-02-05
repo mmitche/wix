@@ -393,11 +393,18 @@ FodyWeavers.xsd
 # Ignore global.json and Directory.Package.props since they are generated
 global.json
 Directory.Packages.props
+
 build/wixver.props
 build/ThisAssembly.WixVer.cs
 
 # Ignore downloaded tools
 build/.tools/
+
+# Ignore anything related to signing with .NET
+build/signing.props
+build/sign
+build/logs/signing
+build/tmp/signing
 
 # Ignore generated test data
 src/test/burn/TestData/CacheTests/BundleC/fivegb.file

@@ -46,5 +46,15 @@
     <SourceLinkGitHubHost Include="dnceng.visualstudio.com" />
   </ItemGroup>
 
+  <!-- Package versions required for PackageDownload to acquire .NET tools for code signing. -->
+  <PropertyGroup>
+    <VSWherePackageVersion>3.1.7</VSWherePackageVersion>
+    <MicroBuildCorePackageVersion>0.2.0</MicroBuildCorePackageVersion>
+    <MicrosoftDotNetSignToolPackageVersion>9.0.0-beta.24375.3</MicrosoftDotNetSignToolPackageVersion>
+  </PropertyGroup>
+
+  <!-- Do not include the SignTool package reference for build initialization projects -->
+  
+
   <Import Project="Directory$(MSBuildProjectExtension).props" Condition=" Exists('Directory$(MSBuildProjectExtension).props') " />
 </Project>
