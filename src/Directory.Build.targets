@@ -152,7 +152,7 @@
     <ItemGroup>
       <_FileSignInfo Remove="@(_FileSignInfo)" />
       <FileSignInfo Remove="@(FileSignInfo)" />
-      <_FileSignInfo Include="@(SigningNupkgs->'%(Filename)%(Extension)')" CertificateName="3PartySHA2" />
+      <_FileSignInfo Include="@(SigningNupkgs->'%(Filename)%(Extension)')" CertificateName="NuGet" />
       <FileSignInfo Include="@(_FileSignInfo->Distinct())" />
     </ItemGroup>
 
