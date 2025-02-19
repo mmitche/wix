@@ -8,7 +8,7 @@
 
     <!-- Avoid contention writing to the same signing log by splitting it based on the project name, configuration and TFM -->
     <SignLogDir>$(RootBuildFolder)logs\signing\$(MSBuildProjectName)\$(Configuration)\$(TargetFramework)</SignLogDir>
-    <SignTempDir>$(RootBuildFolder)tmp\signing</SignTempDir>
+    <SignTempDir>$(RootBuildFolder)tmp\signing\$(MSBuildProjectName)\$(Configuration)\$(TargetFramework)</SignTempDir>
 
     <!-- These values can be set when calling devbuild.cmd or configured through environment variables -->
     <TestSign Condition="'$(TestSign)'==''">true</TestSign>
