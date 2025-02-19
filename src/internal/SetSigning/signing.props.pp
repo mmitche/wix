@@ -6,7 +6,8 @@
     <SignToolMSBuildExe>{signtoolmsbuildexe}</SignToolMSBuildExe>
     <MicrosoftDotNetSignToolProps>{microsoftdotnetsigntoolprops}</MicrosoftDotNetSignToolProps>
 
-    <SignLogDir>$(RootBuildFolder)logs\signing\$(Configuration)\</SignLogDir>
+    <!-- Avoid contention writing to the same signing log by splitting it based on the project name -->
+    <SignLogDir>$(RootBuildFolder)logs\signing\$(Configuration)\$(MSBuildProjectName)</SignLogDir>
     <SignTempDir>$(RootBuildFolder)tmp\signing</SignTempDir>
 
     <!-- These values can be set when calling devbuild.cmd or configured through environment variables -->
