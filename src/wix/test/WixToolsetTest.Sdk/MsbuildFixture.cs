@@ -14,7 +14,7 @@ namespace WixToolsetTest.Sdk
         public static readonly string WixMsbuildPath = Path.Combine(Path.GetDirectoryName(new Uri(typeof(MsbuildFixture).Assembly.CodeBase).LocalPath), "..", "..", "..", "publish", "WixToolset.Sdk");
         public static readonly string WixPropsPath = Path.Combine(WixMsbuildPath, "Sdk", "Sdk.props");
 
-        [Theory(Skip = "Only fails when doing signed builds")]
+        [Theory]
         [InlineData(BuildSystem.DotNetCoreSdk)]
         [InlineData(BuildSystem.MSBuild)]
         [InlineData(BuildSystem.MSBuild64)]
@@ -57,7 +57,7 @@ namespace WixToolsetTest.Sdk
             }
         }
 
-        [Theory]
+        [Theory(Skip = "Only fails when doing signed builds")]
         [InlineData(BuildSystem.DotNetCoreSdk)]
         [InlineData(BuildSystem.MSBuild)]
         [InlineData(BuildSystem.MSBuild64)]
