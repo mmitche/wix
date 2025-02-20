@@ -28,6 +28,11 @@
     <SignTempDir>$(SignTempDir)$(Platform)\</SignTempDir>
   </PropertyGroup>
 
+  <PropertyGroup Condition="'$(RuntimeIdentifier)' != ''">
+    <SignLogDir>$(SignLogDir)$(RuntimeIdentifier)\</SignLogDir>
+    <SignTempDir>$(SignTempDir)$(RuntimeIdentifier)\</SignTempDir>
+  <PropertyGroup>
+
   <!-- Clear out any defaults from .NET tools -->
   <ItemGroup>
     <FileExtensionSignInfo Remove=".dll" />
