@@ -31,7 +31,7 @@
   <PropertyGroup Condition="'$(RuntimeIdentifier)' != ''">
     <SignLogDir>$(SignLogDir)$(RuntimeIdentifier)\</SignLogDir>
     <SignTempDir>$(SignTempDir)$(RuntimeIdentifier)\</SignTempDir>
-  <PropertyGroup>
+  </PropertyGroup>
 
   <!-- Clear out any defaults from .NET tools -->
   <ItemGroup>
