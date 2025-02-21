@@ -210,10 +210,6 @@
                                             MSBuildPath="$(SignToolMSBuildExe)"
                                             TempDir="$(SignTempDir)"
                                             TestSign="$(TestSign)" />
-
-
-    <Exec Command='"$(SigningToolExe)" $(SigningCommand) $(SigningConfiguration) "@(SignBundle->&apos;%(Identity)&apos;)"'
-          WorkingDirectory="$(MSBuildProjectDirectory)" EchoOff="true" />
   </Target>
 
   <Import Project="Directory$(MSBuildProjectExtension).targets" Condition=" Exists('Directory$(MSBuildProjectExtension).targets') " />
