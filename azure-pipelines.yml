@@ -36,7 +36,7 @@ extends:
       jobs:
       - job: build
         displayName: Build
-        timeoutInMinutes: 180
+        timeoutInMinutes: 240
         steps:
         - powershell: |
             New-Item nuget -ItemType Directory
