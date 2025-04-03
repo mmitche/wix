@@ -27,7 +27,7 @@
     <!-- Turn off validation tests that require admin acces. -->
     <SuppressValidation>true</SuppressValidation>
 
-    <Authors>WiX Toolset Team</Authors>
+    <Authors>Microsoft, WiX Toolset Team</Authors>
     <Company>WiX Toolset</Company>
     <Copyright>Copyright (c) .NET Foundation and contributors. All rights reserved.</Copyright>
     <PackageLicenseExpression>MS-RL</PackageLicenseExpression>
