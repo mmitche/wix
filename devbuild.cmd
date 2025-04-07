@@ -1,6 +1,7 @@
 @echo off
 
 setlocal
+set NUGET_PACKAGES=%cd%\packages
 pushd %~dp0
 
 :parse_args
