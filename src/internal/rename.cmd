@@ -9,7 +9,7 @@
 
 @echo Finalize build %_C%
 
-msbuild -Restore RenamePackages\RenamePackages.proj -p:Configuration=%_C% -nologo -t:Test -bl:%_L%\rename_packages.binlog || exit /b
+msbuild -Restore RenamePackages\RenamePackages.proj -p:Configuration=%_C% -nologo -t:RenameAndSignPackages -bl:%_L%\rename_packages.binlog || exit /b
 
 @popd
 @endlocal
