@@ -9,5 +9,6 @@
     <GitSemVerDashLabel>{GitSemVerDashLabel}</GitSemVerDashLabel>
     <GitSha>{GitSha}</GitSha>
     <GitRepositoryUrl>{GitRepositoryUrl}</GitRepositoryUrl>
+    <DotNetBuildNumber>{DotNetBuildNumber}</DotNetBuildNumber>
   </PropertyGroup>
 </Project>

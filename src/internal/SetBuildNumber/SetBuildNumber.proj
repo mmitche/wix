@@ -94,6 +94,7 @@
       <OverallWixVersionsText>$(OverallWixVersionsText.Replace('{GitSemVerDashLabel}', $(GitSemVerDashLabel)))</OverallWixVersionsText>
       <OverallWixVersionsText>$(OverallWixVersionsText.Replace('{GitSha}', $(GitSha)))</OverallWixVersionsText>
       <OverallWixVersionsText>$(OverallWixVersionsText.Replace('{GitRepositoryUrl}', $(GitRepositoryUrl.Replace('.git',''))))</OverallWixVersionsText>
+      <OverallWixVersionsText>$(OverallWixVersionsText.Replace('{DotNetBuildNumber}', $(DotNetBuildNumber)))</OverallWixVersionsText>
     </PropertyGroup>
 
     <WriteLinesToFile File="$(OverallWixVersionsPath)"

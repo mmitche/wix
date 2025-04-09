@@ -53,28 +53,11 @@ extends:
           env:
             TeamName: $(_TeamName)
             MicroBuildOutputFolderOverride: '$(Agent.TempDirectory)'
-        #- task: MSBuild@1
-        #  displayName: Register WiX Toolset StrongName Verification Skipping
-        #  inputs:
-        #    solution: tools\OneTimeWixBuildInitialization.proj
-        # List out installed SDKs. This is useful for troubleshooting since WiX only checks a default set of
-        # SDKs. If anything changes on the build agents, this will help identify possible SDK versions to use
-        # and add to WiX targets.
-        #- script: reg query "HKLM\SOFTWARE\MICROSOFT\WINDOWS KITS\Installed Roots" /s
-        #  displayName: List Windows SDKs
-        #- task: MSBuild@1
-        # displayName: Restore
-        #  inputs:
-        #    solution: 'wix.proj'
-        #    msbuildArguments: '/t:Restore'
-        #- task: MSBuild@1
-        #  displayName: Build WixRelease
-        #  inputs:
-        #    solution: '.\tools\release\release.proj'
-        #    msbuildArguments: '/p:OfficialBuildPrivateKeyPair=$(System.DefaultWorkingDirectory)\dotnetwix.snk;Configuration=Release;NoPush=true;SkipUploadFiles=true;PleaseSignOutput=true;OfficialBuild=$(OfficialBuild);TestSign=$(TestSign) /bl:$(System.DefaultWorkingDirectory)\build\logs\WixRelease.binlog /p:BuildSandcastleDocumentation=false'
         # The CertName serves no purpose. It's a conditional check around signing inside the WiX build system. Removing the property may complicate future upstream merges, 
         # so we're limiting changes to the sources as much as possible. For .NET, TestSign and DryRun are false by default so we don't need to pass anything in official builds.
         - script: devbuild Release CertName
+          env:
+            BUILD_ID: $(Build.BuildId)
           displayName: Build WiX Toolset
         templateContext:
           outputs:

@@ -30,6 +30,16 @@
     </PropertyGroup>
   </Target>
 
+  <Target Name="SetDotNetBuildNumber">
+    <PropertyGroup>
+      <!-- Add a .NET prerelease value to whatever the official WiX versoin is. For example, if we're building agains the 5.0.0-rc.2 tag,
+           we'd add -|.dotnet.nnnnn where nnnnn is either the official $(BUILD_ID) from the pipeline or the current datetime including milliseconds, e.g. 20250408091245887. -->
+      <DotNetBuildNumber Condition="'$(OFFICIALBUILD)' == 'true' and '$(BUILD_ID)' != ''">$(BUILD_ID)</DotNetBuildNumber>
+      <!-- Do not use . separators because leading 0s are invalid prerelease label numeric identifiers according to SemVer 2.0 -->
+      <DotNetBuildNumber Condition="'$(DotNetBuildNumber)' == ''">$([System.DateTime]::Now.ToString('yyyyMMddhhmmssfff'))</DotNetBuildNumber>
+    </PropertyGroup>
+  </Target>
+
   <PropertyGroup>
     <GetPackageVersionDependsOn>
       $(GetPackageVersionDependsOn);
@@ -37,15 +47,18 @@
     </GetPackageVersionDependsOn>
 
     <__SetPropertiesFromGitDependsOn Condition=" '$(GitInfoFromCache)'!='true' ">
-      GitVersion
+      GitVersion;
+      SetDotNetBuildNumber;
     </__SetPropertiesFromGitDependsOn>
   </PropertyGroup>
 
   <Target Name="__SetPropertiesFromGit" DependsOnTargets="$(__SetPropertiesFromGitDependsOn)">
     <PropertyGroup>
+      <DotNetSemVerDashLabel Condition="'$(GitSemVerDashLabel)' != ''">.dotnet.$(DotNetBuildNumber)</DotNetSemVerDashLabel>
+      <DotNetSemVerDashLabel Condition="'$(GitSemVerDashLabel)' == ''">-dotnet.$(DotNetBuildNumber)</DotNetSemVerDashLabel>
       <AssemblyVersion>$(GitBaseVersionMajor).$(GitBaseVersionMinor).0.0</AssemblyVersion>
       <FileVersion>$(GitBaseVersionMajor).$(GitBaseVersionMinor).$(GitBaseVersionPatch).$(GitCommits)</FileVersion>
-      <PackageVersion>$(GitBaseVersionMajor).$(GitBaseVersionMinor).$(GitBaseVersionPatch)$(GitSemVerDashLabel)</PackageVersion>
+      <PackageVersion>$(GitBaseVersionMajor).$(GitBaseVersionMinor).$(GitBaseVersionPatch)$(GitSemVerDashLabel)$(DotNetSemVerDashLabel)</PackageVersion>
       <MajorMinorVersion>$(GitBaseVersionMajor).$(GitBaseVersionMinor)</MajorMinorVersion>
       <Version>$(PackageVersion)</Version>
       <InformationalVersion>$(GitBaseVersionMajor).$(GitBaseVersionMinor).$(GitBaseVersionPatch)$(GitSemVerDashLabel)+$(GitSha)</InformationalVersion>
@@ -143,29 +156,7 @@
 
   <Target Name="SignNupkg" AfterTargets="Pack;PackNative"
           Condition=" '$(SigningCertName)'!='' and '@(NuGetPackOutput)'!='' and '$(SignNupkg)'!='false' ">
-    <ItemGroup>
-      <SigningNupkgs Include="@(NuGetPackOutput)" Condition=" '%(Extension)'=='.nupkg' " />
-    </ItemGroup>
-
-    <Message Importance="high" Text="Signing nupkg: @(SigningNupkgs->&apos;%(Identity)&apos;)" />
-
-    <ItemGroup>
-      <_FileSignInfo Remove="@(_FileSignInfo)" />
-      <FileSignInfo Remove="@(FileSignInfo)" />
-      <_FileSignInfo Include="@(SigningNupkgs->'%(Filename)%(Extension)')" CertificateName="NuGet" />
-      <FileSignInfo Include="@(_FileSignInfo->Distinct())" />
-    </ItemGroup>
-
-    <Microsoft.DotNet.SignTool.SignToolTask DoStrongNameCheck="false"
-                                            DryRun="$(DryRun)"
-                                            FileExtensionSignInfo="@(FileExtensionSignInfo)"
-                                            FileSignInfo="@(FileSignInfo)"
-                                            ItemsToSign="@(SigningNupkgs)"
-                                            LogDir="$(SignLogDir)"
-                                            MicroBuildCorePath="$(MicroBuildCorePath)"
-                                            MSBuildPath="$(SignToolMSBuildExe)"
-                                            TempDir="$(SignTempDir)"
-                                            TestSign="$(TestSign)" />
+    <!-- Packages are signed after the full toolset is built and the packages are renamed -->
   </Target>
 
   <Target Name="SignBundleEngine" Condition=" '$(SigningCertName)'!='' and '$(SignOutput)'!='false' ">

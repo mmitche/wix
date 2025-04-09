@@ -69,6 +69,11 @@ call test\test.cmd %_C% || exit /b
 call internal\finalize.cmd %_C% || exit /b
 
 
+:: rename and resign nuget packages
+
+call internal\rename.cmd %_C% || exit /b
+
+
 goto LExit
 
 :StartDeveloperCommandPrompt

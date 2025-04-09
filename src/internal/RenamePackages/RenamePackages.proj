@@ -1,0 +1,106 @@
+﻿<!-- Copyright (c) .NET Foundation and contributors. All rights reserved. Licensed under the MIT license. See License.txt in the project root for full license information. -->
+<Project Sdk="Microsoft.Build.NoTargets" DefaultTargets="ResignPackages">
+  <PropertyGroup>
+    <TargetFramework>net472</TargetFramework>
+    <UnzipPath>$(BaseIntermediateOutputPath)z\</UnzipPath>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The condition forces MSBuild to batch and call GetRandomFileName for each item instead of calling it once and
+         assigning the same value to each item. -->
+    <SourcePackage Include="$(ArtifactsFolder)\*.nupkg">
+      <TargetDir Condition="'%(Extension)' == '.nupkg'">$([System.IO.Path]::GetRandomFileName())</TargetDir>
+    </SourcePackage>
+  </ItemGroup>
+
+  <Target Name="Clean">
+    <RemoveDir Directories="$(UnzipPath)" />
+  </Target>
+
+  <Target Name="ExtractSourcePackages">
+    <RemoveDir Directories="$(UnzipPath)" />
+    <Unzip SourceFiles="@(SourcePackage)"
+           DestinationFolder="$(UnzipPath)%(TargetDir)" />
+
+    <!-- Remove metadata files that will be created when repacking and resigning -->
+    <ItemGroup>
+      <DeleteFile Include="$(UnzipPath)**\.signature.p7s;$(UnzipPath)**\[Content_Types].xml" />
+    </ItemGroup>
+    <Delete Files="@(DeleteFile)" />
+
+    <RemoveDir Directories="$(UnzipPath)%(SourcePackage.TargetDir)\_rels;$(UnzipPath)%(SourcePackage.TargetDir)\package" />
+  </Target>
+
+  <Target Name="EditPackageMetadata" DependsOnTargets="ExtractSourcePackages">
+    <ItemGroup>
+      <Nuspec Include="$(UnzipPath)**\*.nuspec" />
+    </ItemGroup>
+
+    <MSBuild Projects="$(MSBuildProjectFile)" Targets="EditNuspec" Properties="NuspecFile=%(Nuspec.FullPath);PackagePrefix=Microsoft.;NewVersion=$(NewVersion)" />
+  </Target>
+
+  <Target Name="EditNuspec">
+    <ReadLinesFromFile File="$(NuspecFile)">
+      <Output ItemName="_originalLines" TaskParameter="Lines" />
+    </ReadLinesFromFile>
+
+    <!-- Fix up metatdata for package IDs, including package dependencies. -->
+    <ItemGroup>
+      <_modifiedLines Include="@(_originalLines->Replace('&lt;id&gt;', '&lt;id&gt;$(PackagePrefix)')->
+                                                 Replace('id=&quot;', 'id=&quot;$(PackagePrefix)'))" />
+    </ItemGroup>
+
+    <WriteLinesToFile File="$(NuspecFile)"
+                      Lines="@(_modifiedLines)" Overwrite="true"/>
+  </Target>
+
+  <Target Name="RenamePackageBuildFiles">
+    <ItemGroup>
+      <PackageBuildFile Include="$(UnzipPath)**\build\*.props" />
+      <PackageBuildFile Include="$(UnzipPath)**\build\*.targets" />
+    </ItemGroup>
+
+    <Move SourceFiles="@(PackageBuildFile)" DestinationFiles="@(PackageBuildFile->'%(RelativeDir)Microsoft.%(Filename)%(Extension)')" />
+  </Target>
+
+  <Target Name="Repack" DependsOnTargets="EditPackageMetadata;RenamePackageBuildFiles">
+    <ItemGroup>
+      <_Nuspec Include="$(UnzipPath)**\*.nuspec" />
+
+      <NuspecFile Include="@(_Nuspec)">
+        <BasePath>$([System.IO.Path]::GetDirectoryName('%(FullPath)'))</BasePath>
+      </NuspecFile>
+    </ItemGroup>
+
+    <Exec Command='nuget pack %(NuspecFile.FullPath) -OutputDirectory "$(PackageOutputPath.Trim(&quot;\&quot;))" -BasePath %(BasePath)'
+          WorkingDirectory="$(MSBuildProjectDirectory)" />
+  </Target>
+
+  <Target Name="Resign" DependsOnTargets="Repack">
+    <ItemGroup>
+      <SigningNupkgs Include="$(PackageOutputPath)Microsoft*.nupkg" Condition=" '%(Extension)'=='.nupkg' " />
+    </ItemGroup>
+
+    <Message Importance="high" Text="Signing nupkg: @(SigningNupkgs->&apos;%(Identity)&apos;)" />
+
+    <ItemGroup>
+      <_FileSignInfo Remove="@(_FileSignInfo)" />
+      <FileSignInfo Remove="@(FileSignInfo)" />
+      <_FileSignInfo Include="@(SigningNupkgs->'%(Filename)%(Extension)')" CertificateName="NuGet" />
+      <FileSignInfo Include="@(_FileSignInfo->Distinct())" />
+    </ItemGroup>
+
+    <Microsoft.DotNet.SignTool.SignToolTask DoStrongNameCheck="false"
+                                            DryRun="$(DryRun)"
+                                            FileExtensionSignInfo="@(FileExtensionSignInfo)"
+                                            FileSignInfo="@(FileSignInfo)"
+                                            ItemsToSign="@(SigningNupkgs)"
+                                            LogDir="$(SignLogDir)"
+                                            MicroBuildCorePath="$(MicroBuildCorePath)"
+                                            MSBuildPath="$(SignToolMSBuildExe)"
+                                            TempDir="$(SignTempDir)"
+                                            TestSign="$(TestSign)" />
+  </Target>
+
+  <Target Name="RenameAndSignPackages" DependsOnTargets="Resign" />
+</Project>
