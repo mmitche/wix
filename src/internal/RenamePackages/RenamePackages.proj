@@ -76,7 +76,7 @@
           WorkingDirectory="$(MSBuildProjectDirectory)" />
   </Target>
 
-  <Target Name="Resign" DependsOnTargets="">
+  <Target Name="Resign" DependsOnTargets="Repack">
     <ItemGroup>
       <SigningNupkgs Include="$(PackageOutputPath)Microsoft*.nupkg" />
     </ItemGroup>
