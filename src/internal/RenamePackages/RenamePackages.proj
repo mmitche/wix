@@ -76,9 +76,9 @@
           WorkingDirectory="$(MSBuildProjectDirectory)" />
   </Target>
 
-  <Target Name="Resign" DependsOnTargets="Repack">
+  <Target Name="Resign" DependsOnTargets="">
     <ItemGroup>
-      <SigningNupkgs Include="$(PackageOutputPath)Microsoft*.nupkg" Condition=" '%(Extension)'=='.nupkg' " />
+      <SigningNupkgs Include="$(PackageOutputPath)Microsoft*.nupkg" />
     </ItemGroup>
 
     <Message Importance="high" Text="Signing nupkg: @(SigningNupkgs->&apos;%(Identity)&apos;)" />
