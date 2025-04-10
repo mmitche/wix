@@ -47,7 +47,8 @@
     <!-- Fix up metatdata for package IDs, including package dependencies. -->
     <ItemGroup>
       <_modifiedLines Include="@(_originalLines->Replace('&lt;id&gt;', '&lt;id&gt;$(PackagePrefix)')->
-                                                 Replace('id=&quot;', 'id=&quot;$(PackagePrefix)'))" />
+                                                 Replace('id=&quot;wix.', 'id=&quot;$(PackagePrefix)wix.')->
+                                                 Replace('id=&quot;WixToolset.', 'id=&quot;$(PackagePrefix)WixToolset.'))" />
     </ItemGroup>
 
     <WriteLinesToFile File="$(NuspecFile)"
