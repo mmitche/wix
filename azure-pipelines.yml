@@ -71,3 +71,16 @@ extends:
             artifact: logs
             path: $(System.DefaultWorkingDirectory)/build/logs
             condition: always()
+          - output: nuget
+            displayName: Publish Packages to VS Feed
+            packagesToPush: !$(System.DefaultWorkingDirectory)/build/artifacts/*Internal*.nupkg;$(System.DefaultWorkingDirectory)/build/artifacts/Microsoft*.nupkg
+            packageParentPath: $(System.DefaultWorkingDirectory)/build/artifacts
+            nuGetFeedType: external
+            publishFeedCredentials: 'DevDiv - VS package feed'
+          - output: nuget
+            displayName: Publish Packages to .NET Feed
+            packagesToPush: !$(System.DefaultWorkingDirectory)/build/artifacts/*Internal*.nupkg;$(System.DefaultWorkingDirectory)/build/artifacts/Microsoft*.nupkg
+            packageParentPath: $(System.DefaultWorkingDirectory)/build/artifacts
+            nugetFeedType: internal
+            publishVstsFeed: public/dotnet-eng
+
