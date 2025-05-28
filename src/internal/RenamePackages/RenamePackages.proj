@@ -91,9 +91,18 @@
       <FileSignInfo Include="@(_FileSignInfo->Distinct())" />
     </ItemGroup>
 
+    <!-- DO NOT resign contents of packages, only sign the package. This will break Burn. -->
+    <ItemGroup>
+      <_NuGetOnlyFileExtensionSignInfo Include=".nupkg" CertificateName="NuGet" />
+      <_NuGetOnlyFileExtensionSignInfo Include=".dll" CertificateName="None" />
+      <_NuGetOnlyFileExtensionSignInfo Include=".exe" CertificateName="None" />
+      <_NuGetOnlyFileExtensionSignInfo Include=".cab" CertificateName="None" />
+      <_NuGetOnlyFileExtensionSignInfo Include=".msi" CertificateName="None" />
+    </ItemGroup>
+
     <Microsoft.DotNet.SignTool.SignToolTask DoStrongNameCheck="false"
                                             DryRun="$(DryRun)"
-                                            FileExtensionSignInfo="@(FileExtensionSignInfo)"
+                                            FileExtensionSignInfo="@(_NuGetOnlyFileExtensionSignInfo)"
                                             FileSignInfo="@(FileSignInfo)"
                                             ItemsToSign="@(SigningNupkgs)"
                                             LogDir="$(SignLogDir)"
