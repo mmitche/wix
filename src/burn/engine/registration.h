@@ -225,7 +225,12 @@ HRESULT RegistrationGetResumeCommandLine(
     __in const BURN_REGISTRATION* pRegistration,
     __deref_out_z LPWSTR* psczResumeCommandLine
     );
-
+HRESULT WriteRunOnceUninstallCommand(
+    __in LPCWSTR wzRelatedBundleId
+);
+HRESULT RemoveRunOnceUninstallCommand(
+    __in LPCWSTR wzRelatedBundleId
+);
 
 #if defined(__cplusplus)
 }

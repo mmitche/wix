@@ -23,6 +23,10 @@ static const LPCWSTR WIXSTDBA_VARIABLE_SHOW_VERSION = L"WixStdBAShowVersion";
 static const LPCWSTR WIXSTDBA_VARIABLE_SUPPRESS_OPTIONS_UI = L"WixStdBASuppressOptionsUI";
 static const LPCWSTR WIXSTDBA_VARIABLE_UPDATE_AVAILABLE = L"WixStdBAUpdateAvailable";
 
+// No WiXStdBA prefix. Variables starting with the WiX prefix cannot be set using <Variable /> elements inside the bundle authoring or using
+// searches like util:RegistrySearch.
+static const LPCWSTR WIXSTDBA_VARIABLE_REMOVE_UPGRADE_RELATED_BUNDLE = L"RemoveUpgradeRelatedBundle";
+
 enum WIXSTDBA_STATE
 {
     WIXSTDBA_STATE_INITIALIZING,
@@ -492,6 +496,36 @@ public: // IBootstrapperApplication
     {
         HRESULT hr = S_OK;
 
+        // Burn executes search operations before DetectComplete triggers. If a search fails, for example, a registry key doesn't exist, the
+        // associated variable becomes unset. The BA variable needs to be set or assigned a default before Burn starts the planning phase or the BA
+        // uses the variable in a conditional evaluation.
+        if (SUCCEEDED(hrStatus))
+        {
+            hr = BalGetStringVariable(WIXSTDBA_VARIABLE_REMOVE_UPGRADE_RELATED_BUNDLE, &m_sczRemoveUpgradeRelatedBundle);
+
+            // If the variable doesn't exist or has an invalid value we force it to a proper default.
+            if (!SUCCEEDED(hr) ||
+                (SUCCEEDED(hr) &&
+                    CSTR_EQUAL != ::CompareStringW(LOCALE_INVARIANT, NORM_IGNORECASE, m_sczRemoveUpgradeRelatedBundle, -1, L"always", -1) &&
+                    CSTR_EQUAL != ::CompareStringW(LOCALE_INVARIANT, NORM_IGNORECASE, m_sczRemoveUpgradeRelatedBundle, -1, L"never", -1) &&
+                    CSTR_EQUAL != ::CompareStringW(LOCALE_INVARIANT, NORM_IGNORECASE, m_sczRemoveUpgradeRelatedBundle, -1, L"nextSession", -1)))
+            {
+                hr = m_pEngine->SetVariableString(WIXSTDBA_VARIABLE_REMOVE_UPGRADE_RELATED_BUNDLE, L"always", FALSE);
+
+                if (FAILED(hr))
+                {
+                    BalLogError(hr, "Failed to set variable: %ls.", WIXSTDBA_VARIABLE_REMOVE_UPGRADE_RELATED_BUNDLE);
+                }
+
+                hr = StrAllocString(&m_sczRemoveUpgradeRelatedBundle, L"always", 0);
+
+                if (FAILED(hr))
+                {
+                    BalLogError(hr, "Failed to allocate string.");
+                }
+            }
+        }
+
         if (m_fSuppressDowngradeFailure && m_fDowngrading)
         {
             SetState(WIXSTDBA_STATE_APPLIED, hrStatus);
@@ -560,6 +594,32 @@ public: // IBootstrapperApplication
         if (m_fPrereq)
         {
             *pRequestedType = BOOTSTRAPPER_RELATED_BUNDLE_PLAN_TYPE_NONE;
+        }
+        else
+        {
+            if (wzBundleId && *wzBundleId)
+            {
+                BAL_INFO_PACKAGE* pPackage = NULL;
+                HRESULT hr = BalInfoFindPackageById(&m_Bundle.packages, wzBundleId, &pPackage);
+
+                if (SUCCEEDED(hr))
+                {
+                    if (CSTR_EQUAL == ::CompareStringW(LOCALE_INVARIANT, NORM_IGNORECASE, m_sczRemoveUpgradeRelatedBundle, -1, L"nextSession", -1))
+                    {
+                        BalLog(BOOTSTRAPPER_LOG_LEVEL_STANDARD, "Deferring removal of upgrade related bundle until the next session.");
+                        *pRequestedType = BOOTSTRAPPER_RELATED_BUNDLE_PLAN_TYPE_DEFERRED_UPGRADE;
+                    }
+                    else if (CSTR_EQUAL == ::CompareStringW(LOCALE_INVARIANT, NORM_IGNORECASE, m_sczRemoveUpgradeRelatedBundle, -1, L"never", -1))
+                    {
+                        BalLog(BOOTSTRAPPER_LOG_LEVEL_STANDARD, "Skipping removal of upgrade related bundle.");
+                        *pRequestedType = BOOTSTRAPPER_RELATED_BUNDLE_PLAN_TYPE_NONE;
+                    }
+                }
+                else
+                {
+                    BalLogError(hr, "Failed to find related bundle package: %ls", wzBundleId);
+                }
+            }
         }
 
         return CBootstrapperApplicationBase::OnPlanRelatedBundleType(wzBundleId, recommendedType, pRequestedType, pfCancel);
@@ -4856,6 +4916,7 @@ public:
         m_hBAFModule = NULL;
         m_pfnBAFunctionsProc = NULL;
         m_pvBAFunctionsProcContext = NULL;
+        m_sczRemoveUpgradeRelatedBundle = NULL;
 
         C_ASSERT(0 == WIXSTDBA_CONTROL_INSTALL_BUTTON - WIXSTDBA_FIRST_ASSIGN_CONTROL_ID);
         pAssignControl = m_rgInitControls;
@@ -5066,6 +5127,7 @@ public:
         ReleaseStr(m_sczLicenseUrl);
         ReleaseStr(m_sczBundleVersion);
         ReleaseStr(m_sczAfterForcedRestartPackage);
+        ReleaseStr(m_sczRemoveUpgradeRelatedBundle);
     }
 
 private:
@@ -5094,6 +5156,8 @@ private:
     HANDLE m_hUiThread;
     BOOL m_fRegistered;
     HWND m_hWnd;
+
+    LPWSTR m_sczRemoveUpgradeRelatedBundle;
 
     // Welcome page
     const THEME_CONTROL* m_pControlInstallButton;

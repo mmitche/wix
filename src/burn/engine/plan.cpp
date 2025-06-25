@@ -1326,6 +1326,9 @@ extern "C" HRESULT PlanDefaultRelatedBundleRequestState(
             *pRequestState = BOOTSTRAPPER_REQUEST_STATE_REPAIR;
         }
         break;
+    case BOOTSTRAPPER_RELATED_BUNDLE_PLAN_TYPE_DEFERRED_UPGRADE:
+        *pRequestState = BOOTSTRAPPER_REQUEST_STATE_NEXT_SESSION_ABSENT;
+        break;
     case BOOTSTRAPPER_RELATED_BUNDLE_PLAN_TYPE_DOWNGRADE: __fallthrough;
     case BOOTSTRAPPER_RELATED_BUNDLE_PLAN_TYPE_NONE:
         break;

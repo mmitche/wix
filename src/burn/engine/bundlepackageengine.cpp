@@ -347,6 +347,9 @@ extern "C" HRESULT BundlePackageEnginePlanCalculatePackage(
         case BOOTSTRAPPER_REQUEST_STATE_FORCE_PRESENT:
             execute = BOOTSTRAPPER_ACTION_STATE_INSTALL;
             break;
+        case BOOTSTRAPPER_REQUEST_STATE_NEXT_SESSION_ABSENT:
+            execute = BOOTSTRAPPER_ACTION_STATE_RUN_ONCE_UNINSTALL_WRITE;
+            break;
         default:
             execute = BOOTSTRAPPER_ACTION_STATE_NONE;
             break;
@@ -392,6 +395,9 @@ extern "C" HRESULT BundlePackageEnginePlanCalculatePackage(
             case BOOTSTRAPPER_REQUEST_STATE_FORCE_ABSENT: __fallthrough;
             case BOOTSTRAPPER_REQUEST_STATE_ABSENT:
                 rollback = BOOTSTRAPPER_ACTION_STATE_INSTALL;
+                break;
+            case BOOTSTRAPPER_REQUEST_STATE_NEXT_SESSION_ABSENT:
+                rollback = BOOTSTRAPPER_ACTION_STATE_RUN_ONCE_UNINSTALL_REMOVE;
                 break;
             default:
                 rollback = BOOTSTRAPPER_ACTION_STATE_NONE;
@@ -850,6 +856,11 @@ static HRESULT ExecuteBundle(
         wzArguments = pPackage->Bundle.sczInstallArguments;
         break;
 
+    // Deferred actions do not require arguments
+    case BOOTSTRAPPER_ACTION_STATE_RUN_ONCE_UNINSTALL_WRITE: __fallthrough;
+    case BOOTSTRAPPER_ACTION_STATE_RUN_ONCE_UNINSTALL_REMOVE:
+        break;
+
     case BOOTSTRAPPER_ACTION_STATE_UNINSTALL:
         wzOperationCommandLine = L"-uninstall";
         wzArguments = pPackage->Bundle.sczUninstallArguments;
@@ -903,6 +914,11 @@ static HRESULT ExecuteBundle(
             case BOOTSTRAPPER_ACTION_STATE_REPAIR:
                 hr = StrAllocConcat(&sczUnformattedUserArgs, commandLineArgument->sczRepairArgument, 0);
                 ExitOnFailure(hr, "Failed to get command-line argument for repair.");
+                break;
+
+            // No command-line arguments for these actions since they do not actually run an executable.
+            case BOOTSTRAPPER_ACTION_STATE_RUN_ONCE_UNINSTALL_WRITE: __fallthrough;
+            case BOOTSTRAPPER_ACTION_STATE_RUN_ONCE_UNINSTALL_REMOVE:
                 break;
 
             default:
@@ -1006,15 +1022,28 @@ static HRESULT ExecuteBundle(
     // Log obfuscated command, which won't include raw hidden variable values or protocol specific arguments to avoid exposing secrets.
     LogId(REPORT_STANDARD, MSG_APPLYING_PACKAGE, LoggingRollbackOrExecute(fRollback), pPackage->sczId, LoggingActionStateToString(action), sczExecutablePath, sczCommandObfuscated ? sczCommandObfuscated : sczBaseCommand);
 
-    if (fRunEmbedded)
+    if (BOOTSTRAPPER_ACTION_STATE_RUN_ONCE_UNINSTALL_WRITE == action)
     {
-        hr = EmbeddedRunBundle(&connection, sczExecutablePath, sczBaseCommand, sczUserArgs, pfnGenericMessageHandler, pvContext, &dwExitCode);
-        ExitOnFailure(hr, "Failed to run bundle as embedded from path: %ls", sczExecutablePath);
+        WriteRunOnceUninstallCommand(pPackage->sczId);
+        LogStringLine(REPORT_STANDARD, "Writing RunOnce key, package id: %ls", pPackage->sczId);
+    }
+    else if (BOOTSTRAPPER_ACTION_STATE_RUN_ONCE_UNINSTALL_REMOVE == action)
+    {
+        RemoveRunOnceUninstallCommand(pPackage->sczId);
+        LogStringLine(REPORT_STANDARD, "Removing RunOnce key, package id: %ls", pPackage->sczId);
     }
     else
     {
-        hr = ExeEngineRunProcess(pfnGenericMessageHandler, pvContext, pPackage, sczExecutablePath, sczBaseCommand, sczUserArgs, sczCachedDirectory, &dwExitCode);
-        ExitOnFailure(hr, "Failed to run BUNDLE process");
+        if (fRunEmbedded)
+        {
+            hr = EmbeddedRunBundle(&connection, sczExecutablePath, sczBaseCommand, sczUserArgs, pfnGenericMessageHandler, pvContext, &dwExitCode);
+            ExitOnFailure(hr, "Failed to run bundle as embedded from path: %ls", sczExecutablePath);
+        }
+        else
+        {
+            hr = ExeEngineRunProcess(pfnGenericMessageHandler, pvContext, pPackage, sczExecutablePath, sczBaseCommand, sczUserArgs, sczCachedDirectory, &dwExitCode);
+            ExitOnFailure(hr, "Failed to run BUNDLE process");
+        }
     }
 
     hr = ExeEngineHandleExitCode(pPackage->Bundle.rgExitCodes, pPackage->Bundle.cExitCodes, pPackage->sczId, dwExitCode, pRestart);
@@ -1094,6 +1123,7 @@ static BOOTSTRAPPER_RELATION_TYPE ConvertRelationType(
     switch (relationType)
     {
     case BOOTSTRAPPER_RELATED_BUNDLE_PLAN_TYPE_DOWNGRADE: __fallthrough;
+    case BOOTSTRAPPER_RELATED_BUNDLE_PLAN_TYPE_DEFERRED_UPGRADE: __fallthrough;
     case BOOTSTRAPPER_RELATED_BUNDLE_PLAN_TYPE_UPGRADE:
         return BOOTSTRAPPER_RELATION_UPGRADE;
     case BOOTSTRAPPER_RELATED_BUNDLE_PLAN_TYPE_ADDON:

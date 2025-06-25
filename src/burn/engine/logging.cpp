@@ -461,6 +461,10 @@ extern "C" LPCSTR LoggingActionStateToString(
         return "Repair";
     case BOOTSTRAPPER_ACTION_STATE_MINOR_UPGRADE:
         return "MinorUpgrade";
+    case BOOTSTRAPPER_ACTION_STATE_RUN_ONCE_UNINSTALL_WRITE:
+        return "RunOnceUninstallWrite";
+    case BOOTSTRAPPER_ACTION_STATE_RUN_ONCE_UNINSTALL_REMOVE:
+        return "RunOnceUninstallRemove";
     default:
         return "Invalid";
     }
@@ -834,6 +838,8 @@ extern "C" LPCSTR LoggingPlanRelationTypeToString(
         return "DependentAddon";
     case BOOTSTRAPPER_RELATED_BUNDLE_PLAN_TYPE_DEPENDENT_PATCH:
         return "DependentPatch";
+    case BOOTSTRAPPER_RELATED_BUNDLE_PLAN_TYPE_DEFERRED_UPGRADE:
+        return "DeferredUpgrade";
     default:
         return "Invalid";
     }
@@ -940,6 +946,8 @@ extern "C" LPCSTR LoggingRequestStateToString(
         return "ForcePresent";
     case BOOTSTRAPPER_REQUEST_STATE_REPAIR:
         return "Repair";
+    case BOOTSTRAPPER_REQUEST_STATE_NEXT_SESSION_ABSENT:
+        return "NextSessionAbsent";
     default:
         return "Invalid";
     }
