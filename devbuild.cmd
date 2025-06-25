@@ -6,6 +6,7 @@ pushd %~dp0
 
 :parse_args
 if /i "%1"=="testsign" set TestSign=true
+if /i "%1"=="notest" set NoTest=true
 if /i "%1"=="dryrun" set DryRun=true
 if /i "%1"=="certname" set SigningCertName=DOTNET
 if /i "%1"=="release" set _C=Release

@@ -61,7 +61,9 @@ call setup\setup.cmd %_C% || exit /b
 
 :: integration tests
 
-call test\test.cmd %_C% || exit /b
+if not "%NoTest%"=="true" (
+  call test\test.cmd %_C% || exit /b
+)
 
 
 :: finalize build
